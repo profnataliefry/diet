@@ -1,4 +1,4 @@
-const CACHE = 'food-feel-v1';
+const CACHE = 'food-feel-v3';
 const FILES = [
   './',
   './index.html',

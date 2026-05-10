@@ -97,9 +97,15 @@
   .summary-value { font-size: 24px; font-weight: 500; }
   .summary-hint { font-size: 12px; color: #8A8A8A; margin-top: 4px; }
 
-  .feel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .feel-label { font-size: 14px; min-width: 130px; }
-  .feel-slider { flex: 1; }
+  .feel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .feel-label { font-size: 14px; min-width: 90px; }
+  .feel-slider-wrap { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .feel-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 5px; outline: none; margin: 0; padding: 0; }
+  .feel-slider.higher-better { background: linear-gradient(to right, #E24B4A 0%, #E24B4A 30%, #FAC775 30%, #FAC775 70%, #97C459 70%, #97C459 100%); }
+  .feel-slider.lower-better { background: linear-gradient(to right, #97C459 0%, #97C459 30%, #FAC775 30%, #FAC775 70%, #E24B4A 70%, #E24B4A 100%); }
+  .feel-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; background: #FFFFFF; border: 2px solid #1A1A1A; border-radius: 50%; cursor: pointer; }
+  .feel-slider::-moz-range-thumb { width: 22px; height: 22px; background: #FFFFFF; border: 2px solid #1A1A1A; border-radius: 50%; cursor: pointer; }
+  .feel-endpoints { display: flex; justify-content: space-between; font-size: 11px; color: #8A8A8A; padding: 0 2px; }
   .feel-value { font-size: 14px; font-weight: 500; min-width: 40px; text-align: right; }
 
   .note { width: 100%; min-height: 60px; padding: 10px; border: 0.5px solid #E5E3DC; border-radius: 8px; font-family: inherit; font-size: 16px; background: #FFFFFF; color: #1A1A1A; resize: vertical; }
@@ -152,6 +158,15 @@
 
   .install-hint { background: #E6F1FB; color: #185FA5; padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 14px; }
   .install-hint button { background: transparent; border: none; color: #185FA5; font-weight: 500; cursor: pointer; padding: 0; font-size: 12px; }
+
+  .edit-banner { background: #FAEEDA; color: #854F0B; padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; gap: 8px; }
+  .edit-banner-text { font-weight: 500; }
+  .banner-button { background: transparent; border: 0.5px solid #854F0B; color: #854F0B; padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: inherit; flex-shrink: 0; }
+  .history-day.clickable { cursor: pointer; padding-left: 6px; padding-right: 6px; margin-left: -6px; margin-right: -6px; border-radius: 6px; -webkit-tap-highlight-color: rgba(0,0,0,0.05); }
+  .history-day.clickable:hover { background: #F5F4EF; }
+  .history-day.clickable:active { background: #EBE9E2; }
+  .history-day-chevron { float: right; color: #8A8A8A; font-size: 14px; }
+  .history-hint { font-size: 12px; color: #8A8A8A; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -163,6 +178,11 @@
 
   <div id="install-hint" class="install-hint" style="display:none;">
     Tip: tap Share → Add to Home Screen to use this as an app. <button onclick="document.getElementById('install-hint').style.display='none'">Dismiss</button>
+  </div>
+
+  <div id="edit-banner" class="edit-banner" style="display:none;">
+    <span class="edit-banner-text" id="edit-banner-text">Editing past day</span>
+    <button class="banner-button" id="back-to-today">Back to today</button>
   </div>
 
   <nav class="tabs" id="tabs">
@@ -258,11 +278,11 @@
 
     <div class="section">
       <p class="section-title">How was today, overall?</p>
-      <div class="feel-row"><span class="feel-label">Energy (lowest)</span><input type="range" min="0" max="10" value="5" step="1" class="feel-slider" id="energy"><span class="feel-value" id="energy-val">5/10</span></div>
-      <div class="feel-row"><span class="feel-label">Mood</span><input type="range" min="0" max="10" value="5" step="1" class="feel-slider" id="mood"><span class="feel-value" id="mood-val">5/10</span></div>
-      <div class="feel-row"><span class="feel-label">Anxiety</span><input type="range" min="0" max="10" value="0" step="1" class="feel-slider" id="anxiety"><span class="feel-value" id="anxiety-val">0/10</span></div>
-      <div class="feel-row"><span class="feel-label">Stomach</span><input type="range" min="0" max="10" value="0" step="1" class="feel-slider" id="stomach"><span class="feel-value" id="stomach-val">0/10</span></div>
-      <div class="feel-row"><span class="feel-label">Sleep last night</span><input type="range" min="0" max="10" value="5" step="1" class="feel-slider" id="sleep"><span class="feel-value" id="sleep-val">5/10</span></div>
+      <div class="feel-row"><span class="feel-label">Energy</span><div class="feel-slider-wrap"><input type="range" min="0" max="10" value="5" step="1" class="feel-slider higher-better" id="energy"><div class="feel-endpoints"><span>low</span><span>high</span></div></div><span class="feel-value" id="energy-val">5/10</span></div>
+      <div class="feel-row"><span class="feel-label">Mood</span><div class="feel-slider-wrap"><input type="range" min="0" max="10" value="5" step="1" class="feel-slider higher-better" id="mood"><div class="feel-endpoints"><span>low</span><span>high</span></div></div><span class="feel-value" id="mood-val">5/10</span></div>
+      <div class="feel-row"><span class="feel-label">Anxiety</span><div class="feel-slider-wrap"><input type="range" min="0" max="10" value="0" step="1" class="feel-slider lower-better" id="anxiety"><div class="feel-endpoints"><span>calm</span><span>very anxious</span></div></div><span class="feel-value" id="anxiety-val">0/10</span></div>
+      <div class="feel-row"><span class="feel-label">Stomach</span><div class="feel-slider-wrap"><input type="range" min="0" max="10" value="0" step="1" class="feel-slider lower-better" id="stomach"><div class="feel-endpoints"><span>fine</span><span>very uncomfortable</span></div></div><span class="feel-value" id="stomach-val">0/10</span></div>
+      <div class="feel-row"><span class="feel-label">Sleep</span><div class="feel-slider-wrap"><input type="range" min="0" max="10" value="5" step="1" class="feel-slider higher-better" id="sleep"><div class="feel-endpoints"><span>poor</span><span>great</span></div></div><span class="feel-value" id="sleep-val">5/10</span></div>
     </div>
 
     <div class="day-summary">
@@ -441,29 +461,48 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
-  let todayCounts = {};
-  let todayScores = { energy: 5, mood: 5, anxiety: 0, stomach: 0, sleep: 5, note: '' };
+  let currentDate = todayKey();
+  let dayCounts = {};
+  let dayScores = { energy: 5, mood: 5, anxiety: 0, stomach: 0, sleep: 5, note: '' };
 
-  function loadToday() {
+  function isEditingToday() { return currentDate === todayKey(); }
+
+  function updateBanner() {
+    const banner = document.getElementById('edit-banner');
+    const text = document.getElementById('edit-banner-text');
+    if (isEditingToday()) {
+      banner.style.display = 'none';
+    } else {
+      banner.style.display = 'flex';
+      const parts = currentDate.split('-');
+      text.textContent = 'Editing ' + parts[2] + '/' + parts[1] + '/' + parts[0];
+    }
+  }
+
+  function loadDay(date) {
+    currentDate = date;
+    dayCounts = {};
+    dayScores = { energy: 5, mood: 5, anxiety: 0, stomach: 0, sleep: 5, note: '' };
     try {
-      const raw = localStorage.getItem('day:' + todayKey());
+      const raw = localStorage.getItem('day:' + date);
       if (raw) {
         const data = JSON.parse(raw);
-        todayCounts = data.counts || {};
-        if (data.scores) todayScores = Object.assign({ energy: 5, mood: 5, anxiety: 0, stomach: 0, sleep: 5, note: '' }, data.scores);
+        dayCounts = data.counts || {};
+        if (data.scores) dayScores = Object.assign(dayScores, data.scores);
       }
     } catch (e) { /* ignore */ }
+    updateBanner();
     renderAll();
   }
 
-  function saveToday() {
+  function saveDay() {
     try {
-      localStorage.setItem('day:' + todayKey(), JSON.stringify({ counts: todayCounts, scores: todayScores, date: todayKey() }));
+      localStorage.setItem('day:' + currentDate, JSON.stringify({ counts: dayCounts, scores: dayScores, date: currentDate }));
     } catch (e) { console.error(e); }
   }
 
   function buildTile(food) {
-    const count = todayCounts[food.id] || 0;
+    const count = dayCounts[food.id] || 0;
     const hasCount = count > 0;
     return `<button class="tile ${hasCount ? 'has-count' : ''}" data-id="${food.id}" type="button">${food.icon}<span class="tile-label">${food.label}</span>${hasCount ? `<span class="tile-badge" data-id="${food.id}" data-action="remove" role="button" aria-label="Remove one"><span class="minus">−</span>${count}</span>` : ''}</button>`;
   }
@@ -524,7 +563,7 @@
   }
 
   function renderTotals() {
-    const m = dayMetrics({ counts: todayCounts, scores: todayScores });
+    const m = dayMetrics({ counts: dayCounts, scores: dayScores });
     const ic = document.getElementById('item-count'); if (ic) ic.textContent = m.items;
     const cv = document.getElementById('cal-val'), cf = document.getElementById('cal-fill');
     if (cv && cf) {
@@ -564,30 +603,46 @@
     ['energy', 'mood', 'anxiety', 'stomach', 'sleep'].forEach(k => {
       const slider = document.getElementById(k);
       const val = document.getElementById(k + '-val');
-      if (slider) { slider.value = todayScores[k]; val.textContent = todayScores[k] + '/10'; }
+      if (slider) { slider.value = dayScores[k]; val.textContent = dayScores[k] + '/10'; }
     });
     const note = document.getElementById('note');
-    if (note) note.value = todayScores.note || '';
+    if (note) note.value = dayScores.note || '';
   }
 
   function renderAll() { renderGrids(); renderTotals(); renderScores(); }
 
   document.addEventListener('click', (e) => {
+    if (e.target.id === 'back-to-today') {
+      loadDay(todayKey());
+      return;
+    }
+    const histDay = e.target.closest('.history-day.clickable');
+    if (histDay) {
+      loadDay(histDay.dataset.date);
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const todayTab = document.querySelector('.tab[data-tab="today"]');
+      if (todayTab) todayTab.classList.add('active');
+      document.getElementById('today').style.display = 'block';
+      document.getElementById('evening').style.display = 'none';
+      document.getElementById('trends').style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const badge = e.target.closest('.tile-badge');
     if (badge) {
       e.stopPropagation();
       const id = badge.dataset.id;
-      const current = todayCounts[id] || 0;
-      if (current > 0) todayCounts[id] = current - 1;
-      if (todayCounts[id] === 0) delete todayCounts[id];
-      refreshTile(id); renderTotals(); saveToday();
+      const current = dayCounts[id] || 0;
+      if (current > 0) dayCounts[id] = current - 1;
+      if (dayCounts[id] === 0) delete dayCounts[id];
+      refreshTile(id); renderTotals(); saveDay();
       return;
     }
     const tile = e.target.closest('.tile');
     if (tile) {
       const id = tile.dataset.id;
-      todayCounts[id] = (todayCounts[id] || 0) + 1;
-      refreshTile(id); renderTotals(); saveToday();
+      dayCounts[id] = (dayCounts[id] || 0) + 1;
+      refreshTile(id); renderTotals(); saveDay();
       return;
     }
     const tab = e.target.closest('.tab');
@@ -601,13 +656,16 @@
       if (tab.dataset.tab === 'evening') renderTotals();
     }
     if (e.target.id === 'save-day') {
-      saveToday();
+      saveDay();
+      if (isEditingToday()) {
+        try { exportData(); } catch (err) { /* ignore */ }
+      }
       const status = document.getElementById('save-status');
-      status.textContent = 'Saved.';
-      setTimeout(() => { status.textContent = ''; }, 2000);
+      status.textContent = isEditingToday() ? 'Saved · backup downloaded' : 'Changes saved';
+      setTimeout(() => { status.textContent = ''; }, 3000);
     }
     if (e.target.id === 'clear-today') {
-      if (confirm('Clear all foods logged today?')) { todayCounts = {}; renderAll(); saveToday(); }
+      if (confirm('Clear all foods logged today?')) { dayCounts = {}; renderAll(); saveDay(); }
     }
     if (e.target.id === 'export-data') exportData();
     if (e.target.id === 'import-data') document.getElementById('import-file').click();
@@ -616,14 +674,14 @@
   document.addEventListener('input', (e) => {
     if (e.target.classList.contains('feel-slider')) {
       const k = e.target.id;
-      todayScores[k] = parseInt(e.target.value);
+      dayScores[k] = parseInt(e.target.value);
       document.getElementById(k + '-val').textContent = e.target.value + '/10';
-      saveToday();
+      saveDay();
       return;
     }
     if (e.target.id === 'note') {
-      todayScores.note = e.target.value;
-      saveToday();
+      dayScores.note = e.target.value;
+      saveDay();
     }
   });
 
@@ -638,7 +696,7 @@
         const count = Object.keys(data).filter(k => k.startsWith('day:')).length;
         if (!confirm(`Import ${count} days? Existing data for matching dates will be overwritten.`)) return;
         Object.keys(data).forEach(k => { if (k.startsWith('day:')) localStorage.setItem(k, data[k]); });
-        loadToday();
+        loadDay(todayKey());
         alert('Import complete.');
       } catch (err) { alert('Could not read that file.'); }
     };
@@ -718,7 +776,7 @@
     const overview = `<div class="trend-card"><p class="trend-card-title">Last 7 days · weekly averages</p><p class="trend-card-meta">Arrow shows change vs previous 7 days · green = improving · coral = worsening · grey = stable</p>${rows}</div>`;
 
     const recent = allDays.slice(-14).reverse();
-    const dayList = `<div class="section"><p class="section-title" style="margin-bottom: 8px;">Recent days</p>${recent.map(d => {
+    const dayList = `<div class="section"><p class="section-title" style="margin-bottom: 4px;">Recent days</p><p class="history-hint">Tap any day to edit.</p>${recent.map(d => {
       const m = dayMetrics(d);
       const arr = TARGETS.map(t => isInRange(m[t.key], t));
       const met = arr.filter(r => r === true).length;
@@ -730,7 +788,7 @@
           if (c > 0) foodLabels.push(c + '× ' + f.label);
         });
       });
-      return `<div class="history-day"><div class="history-date">${d.date} · ${total > 0 ? met + '/' + total + ' in range' : 'no scores'}</div><div class="history-scores"><span>${m.kcal.toLocaleString()} kcal</span><span>${m.protein}g pro</span><span>${m.fat}g fat</span>${m.energy !== undefined ? `<span>E ${m.energy}</span>` : ''}${m.mood !== undefined ? `<span>M ${m.mood}</span>` : ''}${m.anxiety !== undefined ? `<span>Anx ${m.anxiety}</span>` : ''}${m.stomach !== undefined ? `<span>Stom ${m.stomach}</span>` : ''}${m.sleep !== undefined ? `<span>Sl ${m.sleep}</span>` : ''}</div><div class="history-foods">${foodLabels.join(' · ') || 'No items'}</div>${m.note ? `<div class="history-foods" style="margin-top: 4px; font-style: italic;">${m.note}</div>` : ''}</div>`;
+      return `<div class="history-day clickable" data-date="${d.date}"><div class="history-date">${d.date} · ${total > 0 ? met + '/' + total + ' in range' : 'no scores'}<span class="history-day-chevron">›</span></div><div class="history-scores"><span>${m.kcal.toLocaleString()} kcal</span><span>${m.protein}g pro</span><span>${m.fat}g fat</span>${m.energy !== undefined ? `<span>E ${m.energy}</span>` : ''}${m.mood !== undefined ? `<span>M ${m.mood}</span>` : ''}${m.anxiety !== undefined ? `<span>Anx ${m.anxiety}</span>` : ''}${m.stomach !== undefined ? `<span>Stom ${m.stomach}</span>` : ''}${m.sleep !== undefined ? `<span>Sl ${m.sleep}</span>` : ''}</div><div class="history-foods">${foodLabels.join(' · ') || 'No items'}</div>${m.note ? `<div class="history-foods" style="margin-top: 4px; font-style: italic;">${m.note}</div>` : ''}</div>`;
     }).join('')}</div>`;
 
     container.innerHTML = overview + dayList;
@@ -751,7 +809,7 @@
     });
   }
 
-  loadToday();
+  loadDay(todayKey());
   detectIOSStandalone();
 })();
 </script>
