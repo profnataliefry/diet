@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Personal food and wellbeing tracker">
+<meta name="theme-color" content="#3B6D11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Food & Feel">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<title>Food & Feel</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #FFFFFF;
+    color: #1A1A1A;
+    font-size: 14px;
+    line-height: 1.4;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+  .app { max-width: 720px; margin: 0 auto; padding: 16px; padding-bottom: 40px; }
+  .header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .header-logo { width: 28px; height: 28px; border-radius: 7px; display: block; }
+  .header-title { font-size: 17px; font-weight: 600; color: #3B6D11; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 0.5px solid #E5E3DC; position: sticky; top: 0; background: #FFFFFF; z-index: 10; padding-top: 4px; }
+  .tab { padding: 10px 14px; font-size: 14px; cursor: pointer; border: none; background: transparent; color: #5C5C5C; border-bottom: 2px solid transparent; margin-bottom: -1px; font-family: inherit; }
+  .tab.active { color: #1A1A1A; border-bottom-color: #1A1A1A; font-weight: 500; }
+
+  .section { margin-bottom: 1.25rem; }
+  .section-title { font-size: 14px; font-weight: 500; margin: 0 0 2px; }
+  .section-meta { display: block; font-size: 12px; color: #8A8A8A; margin-bottom: 8px; }
+  .instruction { font-size: 12px; color: #8A8A8A; margin: 0 0 1rem; }
+
+  .strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 0 14px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .strip::-webkit-scrollbar { height: 6px; }
+  .strip::-webkit-scrollbar-track { background: transparent; }
+  .strip::-webkit-scrollbar-thumb { background: #E5E3DC; border-radius: 3px; }
+  .tile { flex: 0 0 116px; scroll-snap-align: start; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px; border-radius: 12px; cursor: pointer; text-align: center; min-height: 96px; font-family: inherit; font-size: 12px; line-height: 1.3; transition: background 0.15s, border-color 0.15s, transform 0.1s; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  .tile:active { transform: scale(0.97); }
+  .tile-icon { width: 28px; height: 28px; flex-shrink: 0; }
+  .tile-label { font-size: 12px; line-height: 1.3; word-break: break-word; }
+  .tile-badge { position: absolute; top: 4px; right: 4px; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; color: white; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer; gap: 1px; }
+  .tile-badge .minus { font-size: 14px; opacity: 0.85; }
+
+  .cat-protein .tile { background: #FAECE7; border: 0.5px solid #F0997B; color: #712B13; }
+  .cat-protein .tile-icon { color: #993C1D; }
+  .cat-protein .tile.has-count { background: #F0997B; border-color: #993C1D; font-weight: 500; }
+  .cat-protein .tile.has-count .tile-icon { color: #4A1B0C; }
+  .cat-protein .tile-badge { background: #993C1D; }
+  .cat-protein .section-title { color: #993C1D; }
+
+  .cat-fat .tile { background: #FAEEDA; border: 0.5px solid #EF9F27; color: #633806; }
+  .cat-fat .tile-icon { color: #854F0B; }
+  .cat-fat .tile.has-count { background: #FAC775; border-color: #854F0B; font-weight: 500; }
+  .cat-fat .tile.has-count .tile-icon { color: #412402; }
+  .cat-fat .tile-badge { background: #854F0B; }
+  .cat-fat .section-title { color: #854F0B; }
+
+  .cat-carb .tile { background: #E1F5EE; border: 0.5px solid #5DCAA5; color: #085041; }
+  .cat-carb .tile-icon { color: #0F6E56; }
+  .cat-carb .tile.has-count { background: #9FE1CB; border-color: #0F6E56; font-weight: 500; }
+  .cat-carb .tile.has-count .tile-icon { color: #04342C; }
+  .cat-carb .tile-badge { background: #0F6E56; }
+  .cat-carb .section-title { color: #0F6E56; }
+
+  .cat-fruit .tile { background: #FBEAF0; border: 0.5px solid #ED93B1; color: #72243E; }
+  .cat-fruit .tile-icon { color: #993556; }
+  .cat-fruit .tile.has-count { background: #ED93B1; border-color: #993556; font-weight: 500; }
+  .cat-fruit .tile.has-count .tile-icon { color: #4B1528; }
+  .cat-fruit .tile-badge { background: #993556; }
+  .cat-fruit .section-title { color: #993556; }
+
+  .cat-veg .tile { background: #EAF3DE; border: 0.5px solid #97C459; color: #27500A; }
+  .cat-veg .tile-icon { color: #3B6D11; }
+  .cat-veg .tile.has-count { background: #C0DD97; border-color: #3B6D11; font-weight: 500; }
+  .cat-veg .tile.has-count .tile-icon { color: #173404; }
+  .cat-veg .tile-badge { background: #3B6D11; }
+  .cat-veg .section-title { color: #3B6D11; }
+
+  .cat-treat .tile { background: #EEEDFE; border: 0.5px solid #AFA9EC; color: #3C3489; }
+  .cat-treat .tile-icon { color: #534AB7; }
+  .cat-treat .tile.has-count { background: #CECBF6; border-color: #534AB7; font-weight: 500; }
+  .cat-treat .tile.has-count .tile-icon { color: #26215C; }
+  .cat-treat .tile-badge { background: #534AB7; }
+  .cat-treat .section-title { color: #534AB7; }
+
+  .summary { background: #F5F4EF; border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+  .summary-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .summary-label { font-size: 13px; color: #5C5C5C; }
+  .summary-value { font-size: 24px; font-weight: 500; }
+  .summary-hint { font-size: 12px; color: #8A8A8A; margin-top: 4px; }
+
+  .feel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .feel-label { font-size: 14px; min-width: 130px; }
+  .feel-slider { flex: 1; }
+  .feel-value { font-size: 14px; font-weight: 500; min-width: 40px; text-align: right; }
+
+  .note { width: 100%; min-height: 60px; padding: 10px; border: 0.5px solid #E5E3DC; border-radius: 8px; font-family: inherit; font-size: 16px; background: #FFFFFF; color: #1A1A1A; resize: vertical; }
+  .actions { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
+  .button { padding: 10px 18px; border-radius: 8px; border: 0.5px solid #C6C3B9; background: transparent; cursor: pointer; font-size: 14px; color: #1A1A1A; font-family: inherit; }
+  .button:hover { background: #F5F4EF; }
+  .button.primary { background: #3B6D11; border-color: #3B6D11; color: white; }
+  .status { font-size: 12px; color: #5C5C5C; }
+  .empty { color: #8A8A8A; font-size: 13px; padding: 1rem 0; text-align: center; }
+
+  .bar-block { margin-bottom: 12px; }
+  .bar-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .bar-name { font-size: 13px; color: #5C5C5C; }
+  .bar-value { font-size: 14px; font-weight: 500; }
+  .bar-track { position: relative; height: 18px; background: #EBE9E2; border-radius: 4px; overflow: hidden; border: 0.5px solid #E5E3DC; }
+  .bar-fill { height: 100%; transition: width 0.4s ease, background-color 0.4s ease; }
+  .bar-marker { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #C6C3B9; }
+  .bar-target { font-size: 11px; color: #8A8A8A; margin-top: 3px; }
+  .bar-message { font-size: 13px; margin-top: 8px; padding: 10px 12px; border-radius: 8px; }
+
+  .day-summary { display: flex; gap: 6px; align-items: center; margin-top: 14px; padding: 10px 12px; background: #FFFFFF; border: 0.5px solid #E5E3DC; border-radius: 8px; }
+  .day-dots { display: flex; gap: 3px; }
+  .day-dot { width: 14px; height: 14px; border-radius: 4px; background: #EBE9E2; }
+  .day-dot.met { background: #97C459; }
+  .day-dot.unmet { background: #F0997B; }
+  .day-dot.empty { background: #EBE9E2; border: 0.5px solid #E5E3DC; box-sizing: border-box; }
+  .day-text { font-size: 13px; color: #5C5C5C; }
+
+  .trend-card { background: #F5F4EF; border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+  .trend-card-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .trend-card-meta { font-size: 12px; color: #8A8A8A; margin-bottom: 14px; }
+  .trend-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 0.5px solid #E5E3DC; }
+  .trend-row:last-child { border-bottom: none; }
+  .trend-label { font-size: 14px; flex: 0 0 auto; min-width: 90px; }
+  .trend-current { font-size: 14px; font-weight: 500; flex: 1; text-align: right; }
+  .trend-arrow { font-size: 14px; min-width: 28px; text-align: center; font-weight: 600; }
+  .trend-arrow.good { color: #3B6D11; }
+  .trend-arrow.bad { color: #993C1D; }
+  .trend-arrow.neutral { color: #8A8A8A; }
+  .trend-prev { font-size: 12px; color: #8A8A8A; min-width: 70px; text-align: right; }
+
+  .history-day { padding: 10px 0; border-bottom: 0.5px solid #E5E3DC; }
+  .history-day:last-child { border-bottom: none; }
+  .history-date { font-weight: 500; margin-bottom: 4px; font-size: 13px; }
+  .history-scores { display: flex; gap: 12px; font-size: 11px; color: #5C5C5C; margin-bottom: 4px; flex-wrap: wrap; }
+  .history-foods { font-size: 11px; color: #8A8A8A; line-height: 1.5; }
+
+  .data-tools { display: flex; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 0.5px solid #E5E3DC; }
+  .data-tools .button { font-size: 12px; padding: 6px 12px; }
+
+  .install-hint { background: #E6F1FB; color: #185FA5; padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 14px; }
+  .install-hint button { background: transparent; border: none; color: #185FA5; font-weight: 500; cursor: pointer; padding: 0; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <img src="./icon-192.png" alt="" class="header-logo">
+    <span class="header-title">Food & Feel</span>
+  </header>
+
+  <div id="install-hint" class="install-hint" style="display:none;">
+    Tip: tap Share → Add to Home Screen to use this as an app. <button onclick="document.getElementById('install-hint').style.display='none'">Dismiss</button>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="today">Today</button>
+    <button class="tab" data-tab="evening">Evening</button>
+    <button class="tab" data-tab="trends">Trends</button>
+  </nav>
+
+  <section id="today">
+    <div class="summary">
+      <div class="summary-row">
+        <span class="summary-label">Items logged today</span>
+        <span class="summary-value" id="item-count">0</span>
+      </div>
+      <div class="summary-hint">Macro totals appear on the Evening tab</div>
+    </div>
+
+    <p class="instruction">Scroll each strip → tap a tile to add · tap the coloured badge to remove</p>
+
+    <div class="section cat-protein">
+      <p class="section-title">Protein anchors</p>
+      <span class="section-meta">Aim for one at every main meal · legumes start small</span>
+      <div class="strip" id="strip-protein"></div>
+    </div>
+
+    <div class="section cat-fat">
+      <p class="section-title">Fats</p>
+      <span class="section-meta">Add liberally — these matter most for you</span>
+      <div class="strip" id="strip-fat"></div>
+    </div>
+
+    <div class="section cat-carb">
+      <p class="section-title">Carbs and starches</p>
+      <span class="section-meta">Pair with protein and fat</span>
+      <div class="strip" id="strip-carb"></div>
+    </div>
+
+    <div class="section cat-fruit">
+      <p class="section-title">Fruit</p>
+      <span class="section-meta">Lower-FODMAP options · stewed apple test gently</span>
+      <div class="strip" id="strip-fruit"></div>
+    </div>
+
+    <div class="section cat-veg">
+      <p class="section-title">Vegetables</p>
+      <span class="section-meta">Eat freely, mostly cooked while gut is irritated</span>
+      <div class="strip" id="strip-veg"></div>
+    </div>
+
+    <div class="section cat-treat">
+      <p class="section-title">Treats and extras</p>
+      <span class="section-meta">Just logged, not judged</span>
+      <div class="strip" id="strip-treat"></div>
+    </div>
+
+    <div class="actions">
+      <button class="button" id="clear-today">Clear today</button>
+    </div>
+  </section>
+
+  <section id="evening" style="display: none;">
+    <div class="summary">
+      <div class="bar-block">
+        <div class="bar-head"><span class="bar-name">Calories</span><span class="bar-value" id="cal-val">0</span></div>
+        <div class="bar-track">
+          <div class="bar-fill" id="cal-fill" style="width: 0%; background: #EBE9E2;"></div>
+          <div class="bar-marker" style="left: 57.14%;"></div>
+          <div class="bar-marker" style="left: 80%;"></div>
+        </div>
+        <div class="bar-target">target 2,000–2,800 kcal</div>
+      </div>
+
+      <div class="bar-block">
+        <div class="bar-head"><span class="bar-name">Protein</span><span class="bar-value" id="pro-val">0g</span></div>
+        <div class="bar-track">
+          <div class="bar-fill" id="pro-fill" style="width: 0%; background: #EBE9E2;"></div>
+          <div class="bar-marker" style="left: 54.17%;"></div>
+        </div>
+        <div class="bar-target">target ≥65g</div>
+      </div>
+
+      <div class="bar-block">
+        <div class="bar-head"><span class="bar-name">Fat</span><span class="bar-value" id="fat-val">0g</span></div>
+        <div class="bar-track">
+          <div class="bar-fill" id="fat-fill" style="width: 0%; background: #EBE9E2;"></div>
+          <div class="bar-marker" style="left: 50%;"></div>
+        </div>
+        <div class="bar-target">target ≥60g</div>
+      </div>
+
+      <div class="bar-message" id="bar-message" style="background: #EBE9E2; color: #5C5C5C;">Log foods on the Today tab to see your day.</div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">How was today, overall?</p>
+      <div class="feel-row"><span class="feel-label">Energy (lowest)</span><input type="range" min="0" max="10" value="5" step="1" class="feel-slider" id="energy"><span class="feel-value" id="energy-val">5/10</span></div>
+      <div class="feel-row"><span class="feel-label">Mood</span><input type="range" min="0" max="10" value="5" step="1" class="feel-slider" id="mood"><span class="feel-value" id="mood-val">5/10</span></div>
+      <div class="feel-row"><span class="feel-label">Anxiety</span><input type="range" min="0" max="10" value="0" step="1" class="feel-slider" id="anxiety"><span class="feel-value" id="anxiety-val">0/10</span></div>
+      <div class="feel-row"><span class="feel-label">Stomach</span><input type="range" min="0" max="10" value="0" step="1" class="feel-slider" id="stomach"><span class="feel-value" id="stomach-val">0/10</span></div>
+      <div class="feel-row"><span class="feel-label">Sleep last night</span><input type="range" min="0" max="10" value="5" step="1" class="feel-slider" id="sleep"><span class="feel-value" id="sleep-val">5/10</span></div>
+    </div>
+
+    <div class="day-summary">
+      <div class="day-dots" id="day-dots"></div>
+      <span class="day-text" id="day-text">— in range</span>
+    </div>
+
+    <div class="section" style="margin-top: 1.25rem;">
+      <p class="section-title">Optional one-line note</p>
+      <textarea class="note" id="note" placeholder="Anything worth remembering."></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="button primary" id="save-day">Save today</button>
+      <span class="status" id="save-status"></span>
+    </div>
+
+    <div class="data-tools">
+      <button class="button" id="export-data">Export data</button>
+      <button class="button" id="import-data">Import data</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none;">
+    </div>
+  </section>
+
+  <section id="trends" style="display: none;">
+    <div id="trends-content"></div>
+  </section>
+</div>
+
+<script>
+(function() {
+  // Icon library
+  const I = {
+    egg:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="13" rx="6" ry="8"/></svg>',
+    fish:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12s3-5 9-5 7 5 7 5-1 5-7 5-9-5-9-5z"/><path d="M19 12l3-3v6l-3-3z"/><circle cx="15" cy="11" r="0.7" fill="currentColor"/></svg>',
+    fishOily:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12s3-5 9-5 7 5 7 5-1 5-7 5-9-5-9-5z"/><path d="M19 12l3-3v6l-3-3z"/><path d="M8 11l2 2M10 11l-2 2" stroke-width="1"/><circle cx="15" cy="11" r="0.7" fill="currentColor"/></svg>',
+    tin:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="6" width="14" height="14" rx="1"/><ellipse cx="12" cy="6" rx="7" ry="2"/><path d="M8 11h8M8 14h8" stroke-width="1"/></svg>',
+    chicken:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 14c0-3 2-6 6-6s5 2 5 5-2 4-3 4-1 1-2 2-3 1-4 0-2-2-2-2-1 1-2 0 0-2 1-2c0-1 1-1 1-1z"/></svg>',
+    meat:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13c0-4 3-7 7-7s7 3 7 6-2 5-4 6-3 1-5 1-5-2-5-6z"/><circle cx="9" cy="11" r="1"/><circle cx="13" cy="13" r="0.7"/></svg>',
+    cured:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12c0-3 4-6 8-6s8 2 8 5-3 5-6 6-4 1-6 0-4-2-4-5z"/><path d="M7 12c1 0 2 0 3 1M11 11c1 0 2 0 3 1" stroke-width="1"/></svg>',
+    yogurt:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M5 8c0-1 1-2 7-2s7 1 7 2"/><path d="M10 13l2-2 2 2" stroke-width="1"/></svg>',
+    cheeseHard:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 17l9-9 9 4v6H3z"/><circle cx="9" cy="14" r="0.8" fill="currentColor"/><circle cx="14" cy="15" r="0.6" fill="currentColor"/></svg>',
+    cheeseSoft:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 16c0-3 3-6 7-6s7 2 7 5v3H5v-2z"/></svg>',
+    lentils:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11h18c0 5-4 9-9 9s-9-4-9-9z"/><ellipse cx="8" cy="14" rx="1" ry="0.5" fill="currentColor"/><ellipse cx="11" cy="13" rx="1" ry="0.5" fill="currentColor"/><ellipse cx="14" cy="14" rx="1" ry="0.5" fill="currentColor"/><ellipse cx="11" cy="16" rx="1" ry="0.5" fill="currentColor"/><ellipse cx="14" cy="17" rx="1" ry="0.5" fill="currentColor"/><ellipse cx="9" cy="17" rx="1" ry="0.5" fill="currentColor"/></svg>',
+    chickpeas:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11h18c0 5-4 9-9 9s-9-4-9-9z"/><circle cx="8" cy="14" r="0.9" fill="currentColor"/><circle cx="11" cy="13" r="0.9" fill="currentColor"/><circle cx="14" cy="14" r="0.9" fill="currentColor"/><circle cx="11" cy="16" r="0.9" fill="currentColor"/><circle cx="14" cy="17" r="0.9" fill="currentColor"/><circle cx="9" cy="17" r="0.9" fill="currentColor"/></svg>',
+    tofu:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="9" width="14" height="9" rx="1"/><path d="M5 13h14M9 9v9M14 9v9" stroke-width="0.7"/></svg>',
+    oil:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4h6v3l2 3v9a1 1 0 01-1 1H8a1 1 0 01-1-1v-9l2-3V4z"/><path d="M11 13c0 1 1 2 2 1" stroke-width="1"/></svg>',
+    avocado:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4c4 0 7 4 7 9s-3 7-7 7-7-2-7-7 3-9 7-9z"/><circle cx="12" cy="14" r="2.5"/></svg>',
+    nuts:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="9" cy="11" rx="3" ry="4" transform="rotate(-20 9 11)"/><ellipse cx="15" cy="14" rx="3" ry="4" transform="rotate(20 15 14)"/></svg>',
+    brazil:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 6l8 4-2 8-8-4 2-8z"/><path d="M10 9l4 2M9 13l4 2" stroke-width="1"/></svg>',
+    nutButter:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="10" height="14" rx="1"/><rect x="6" y="4" width="12" height="3" rx="0.5"/><path d="M9 12c1-1 3 0 4-1s3 1 2 2" stroke-width="1"/></svg>',
+    olives:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="9" cy="13" rx="3" ry="4"/><ellipse cx="15" cy="11" rx="3" ry="4"/></svg>',
+    seeds:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="8" cy="9" rx="1.2" ry="2" transform="rotate(-30 8 9)"/><ellipse cx="14" cy="11" rx="1.2" ry="2" transform="rotate(20 14 11)"/><ellipse cx="10" cy="14" rx="1.2" ry="2" transform="rotate(40 10 14)"/><ellipse cx="16" cy="15" rx="1.2" ry="2" transform="rotate(-15 16 15)"/></svg>',
+    bowl:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11h18c0 5-4 9-9 9s-9-4-9-9z"/><path d="M7 11c0-2 2-3 5-3s5 1 5 3" stroke-width="1"/></svg>',
+    potato:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="12" rx="7" ry="6" transform="rotate(-20 12 12)"/><circle cx="9" cy="11" r="0.6" fill="currentColor"/><circle cx="13" cy="13" r="0.6" fill="currentColor"/><circle cx="15" cy="10" r="0.5" fill="currentColor"/></svg>',
+    sweetPotato:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 14c0-3 3-7 9-7s5 4 4 8-5 5-9 4-4-2-4-5z"/></svg>',
+    rice:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13h18c0 4-4 7-9 7s-9-3-9-7z"/><ellipse cx="8" cy="11" rx="1" ry="0.5"/><ellipse cx="11" cy="10" rx="1" ry="0.5"/><ellipse cx="14" cy="11" rx="1" ry="0.5"/><ellipse cx="16" cy="10" rx="1" ry="0.5"/></svg>',
+    pasta:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/><path d="M4 15c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/><path d="M4 18c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/></svg>',
+    polenta:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11h18c0 5-4 9-9 9s-9-4-9-9z"/><circle cx="9" cy="13" r="0.5" fill="currentColor"/><circle cx="12" cy="14" r="0.5" fill="currentColor"/><circle cx="15" cy="13" r="0.5" fill="currentColor"/><circle cx="11" cy="16" r="0.5" fill="currentColor"/></svg>',
+    riceCake:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="0.6" fill="currentColor"/><circle cx="14" cy="9" r="0.5" fill="currentColor"/><circle cx="11" cy="13" r="0.5" fill="currentColor"/><circle cx="15" cy="14" r="0.6" fill="currentColor"/></svg>',
+    bread:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12c0-3 2-5 4-5h8c2 0 4 2 4 5v6H4v-6z"/><path d="M7 11l1-1M11 11l1-1M15 11l1-1" stroke-width="1"/></svg>',
+    breadWG:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12c0-3 2-5 4-5h8c2 0 4 2 4 5v6H4v-6z"/><circle cx="8" cy="13" r="0.5" fill="currentColor"/><circle cx="12" cy="14" r="0.5" fill="currentColor"/><circle cx="16" cy="13" r="0.5" fill="currentColor"/></svg>',
+    bar:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="9" width="16" height="6" rx="1"/><circle cx="8" cy="12" r="0.5" fill="currentColor"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/><circle cx="16" cy="12" r="0.5" fill="currentColor"/></svg>',
+    honey:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 4h8v3l-2 3v8a1 1 0 01-1 1h-2a1 1 0 01-1-1v-8L8 7V4z"/></svg>',
+    berries:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="14" r="3.2"/><circle cx="15" cy="14" r="3.2"/><circle cx="12" cy="9" r="3.2"/></svg>',
+    banana:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 18c0-8 5-13 13-13 1 0 1 1 0 2-3 1-9 4-10 12 0 1-3 1-3-1z"/></svg>',
+    kiwi:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><circle cx="9" cy="9" r="0.4" fill="currentColor"/><circle cx="15" cy="9" r="0.4" fill="currentColor"/><circle cx="9" cy="15" r="0.4" fill="currentColor"/><circle cx="15" cy="15" r="0.4" fill="currentColor"/><circle cx="7" cy="12" r="0.4" fill="currentColor"/><circle cx="17" cy="12" r="0.4" fill="currentColor"/></svg>',
+    orange:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14M7.05 7.05l9.9 9.9M16.95 7.05l-9.9 9.9" stroke-width="0.7"/></svg>',
+    apple:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 11c0-3 1.5-4 4-4s4 1 4 4-1 9-4 9-4-6-4-9z"/><path d="M12 7v-2c0-1 1-1 2-2" stroke-width="1"/></svg>',
+    leaf:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 19c0-9 6-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l9-9" stroke-width="1"/></svg>',
+    courgette:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="13" rx="9" ry="3" transform="rotate(-15 12 13)"/><path d="M20 7l1-2" stroke-width="1"/></svg>',
+    carrot:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17l8-9 4 4-9 8-3-3z"/><path d="M15 8l1-3M16 6l2-1M14 6l-1-2" stroke-width="1"/></svg>',
+    fennel:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13c0-2 2-4 4-4s4 2 4 4v5c0 1-1 2-4 2s-4-1-4-2v-5z"/><path d="M10 9c0-2-1-3-1-5M14 9c0-2 1-3 1-5M12 9v-6" stroke-width="1"/></svg>',
+    tomato:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="6"/><path d="M9 7c0-1 1-2 3-2s3 1 3 2M11 7l-1-2M13 7l1-2M12 7v-2" stroke-width="1"/></svg>',
+    pepper:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 8c0-1 1-2 2-2h4c1 0 2 1 2 2v3c0 5-2 9-4 9s-4-4-4-9V8z"/><path d="M12 6c0-1 0-2-1-3" stroke-width="1"/></svg>',
+    aubergine:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 13c0-3 1-5 4-5s5 3 5 6-2 6-5 6-4-3-4-7z"/><path d="M11 8c0-1-1-2-2-2M13 8c0-1 1-2 2-2" stroke-width="1"/></svg>',
+    salad:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12c2-3 5-3 7 0s5 3 7 0c0 4-3 7-7 7s-7-3-7-7z"/></svg>',
+    soup:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11h18c0 5-4 9-9 9s-9-4-9-9z"/><circle cx="8" cy="14" r="0.9" fill="currentColor"/><circle cx="13" cy="13" r="0.9" fill="currentColor"/><circle cx="11" cy="16" r="0.7" fill="currentColor"/><circle cx="15" cy="16" r="0.7" fill="currentColor"/><path d="M9 9c0-1 1-2 0-3M14 9c0-1 1-2 0-3" stroke-width="1"/></svg>',
+    chocolate:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="14" height="14" rx="1"/><path d="M9 5v14M14 5v14M5 9h14M5 14h14" stroke-width="1"/></svg>',
+    wine:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M12 13v7M9 20h6" stroke-width="1.2"/></svg>',
+    biscuit:'<svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="0.8" fill="currentColor"/><circle cx="14" cy="13" r="0.8" fill="currentColor"/><circle cx="11" cy="14" r="0.6" fill="currentColor"/></svg>'
+  };
+
+  const FOODS = {
+    protein: [
+      { id: 'egg', label: '1 egg', kcal: 70, p: 6, f: 5, icon: I.egg },
+      { id: 'tuna', label: 'Tin of tuna', kcal: 130, p: 22, f: 2, icon: I.tin },
+      { id: 'whitefish', label: 'White fish', kcal: 140, p: 24, f: 2, icon: I.fish },
+      { id: 'oilyfish', label: 'Salmon, mackerel, sardines', kcal: 240, p: 25, f: 15, icon: I.fishOily },
+      { id: 'chicken', label: 'Chicken or turkey', kcal: 200, p: 30, f: 8, icon: I.chicken },
+      { id: 'redmeat', label: 'Red meat', kcal: 260, p: 30, f: 15, icon: I.meat },
+      { id: 'smokedsalmon', label: 'Smoked salmon', kcal: 145, p: 20, f: 5, icon: I.fishOily },
+      { id: 'cured', label: 'Prosciutto or bresaola', kcal: 110, p: 15, f: 4, icon: I.cured },
+      { id: 'yogurt', label: 'Greek yogurt', kcal: 200, p: 18, f: 10, icon: I.yogurt },
+      { id: 'agedcheese', label: 'Aged cheese', kcal: 120, p: 9, f: 9, icon: I.cheeseHard },
+      { id: 'softcheese', label: 'Ricotta or fresh goat', kcal: 100, p: 6, f: 6, icon: I.cheeseSoft },
+      { id: 'tofu', label: 'Tofu (firm, 100g)', kcal: 145, p: 15, f: 8, icon: I.tofu },
+      { id: 'lentils', label: 'Lentils (small, rinsed)', kcal: 60, p: 4, f: 0, icon: I.lentils },
+      { id: 'chickpeas', label: 'Chickpeas (small, rinsed)', kcal: 65, p: 3, f: 1, icon: I.chickpeas }
+    ],
+    fat: [
+      { id: 'oo', label: 'Olive oil (1 tbsp)', kcal: 120, p: 0, f: 14, icon: I.oil },
+      { id: 'avocado', label: 'Avocado (half)', kcal: 160, p: 2, f: 15, icon: I.avocado },
+      { id: 'nuts', label: 'Nuts (handful)', kcal: 190, p: 5, f: 17, icon: I.nuts },
+      { id: 'brazil', label: 'Brazil nut', kcal: 20, p: 0, f: 2, icon: I.brazil },
+      { id: 'nutbutter', label: 'Nut butter (heaped tbsp)', kcal: 130, p: 5, f: 11, icon: I.nutButter },
+      { id: 'olives', label: 'Olives (handful)', kcal: 60, p: 0, f: 6, icon: I.olives },
+      { id: 'seeds', label: 'Seeds (1 tbsp)', kcal: 60, p: 2, f: 5, icon: I.seeds }
+    ],
+    carb: [
+      { id: 'porridge', label: 'Porridge (50g oats)', kcal: 190, p: 6, f: 3, icon: I.bowl },
+      { id: 'potatoes', label: 'Potatoes', kcal: 200, p: 4, f: 0, icon: I.potato },
+      { id: 'sweetpot', label: 'Sweet potato', kcal: 180, p: 3, f: 0, icon: I.sweetPotato },
+      { id: 'rice', label: 'Rice', kcal: 220, p: 4, f: 0, icon: I.rice },
+      { id: 'gfpasta', label: 'GF pasta', kcal: 280, p: 6, f: 1, icon: I.pasta },
+      { id: 'polenta', label: 'Polenta', kcal: 200, p: 4, f: 1, icon: I.polenta },
+      { id: 'ricecake', label: 'Rice cake', kcal: 35, p: 1, f: 0, icon: I.riceCake },
+      { id: 'gfbread', label: 'GF bread (slice)', kcal: 90, p: 2, f: 1, icon: I.bread },
+      { id: 'wgbread', label: 'Wholegrain or sourdough (slice)', kcal: 90, p: 3, f: 1, icon: I.breadWG },
+      { id: 'oatbar', label: 'Oat or cereal bar', kcal: 160, p: 3, f: 5, icon: I.bar },
+      { id: 'honey', label: 'Honey or maple (1 tbsp)', kcal: 60, p: 0, f: 0, icon: I.honey }
+    ],
+    fruit: [
+      { id: 'berries', label: 'Berries (handful)', kcal: 40, p: 1, f: 0, icon: I.berries },
+      { id: 'banana', label: 'Banana', kcal: 100, p: 1, f: 0, icon: I.banana },
+      { id: 'kiwi', label: 'Kiwi', kcal: 45, p: 1, f: 0, icon: I.kiwi },
+      { id: 'orange', label: 'Orange or mandarin', kcal: 60, p: 1, f: 0, icon: I.orange },
+      { id: 'stewedapple', label: 'Stewed apple (small, peeled)', kcal: 70, p: 0, f: 0, icon: I.apple }
+    ],
+    veg: [
+      { id: 'cookedgreens', label: 'Cooked greens (spinach, chard)', kcal: 50, p: 3, f: 1, icon: I.leaf },
+      { id: 'courgette', label: 'Courgette', kcal: 30, p: 2, f: 0, icon: I.courgette },
+      { id: 'carrots', label: 'Carrots', kcal: 40, p: 1, f: 0, icon: I.carrot },
+      { id: 'fennel', label: 'Fennel', kcal: 25, p: 1, f: 0, icon: I.fennel },
+      { id: 'tomato', label: 'Tomato (fresh or sauce)', kcal: 60, p: 2, f: 0, icon: I.tomato },
+      { id: 'peppers', label: 'Bell peppers', kcal: 60, p: 1, f: 0, icon: I.pepper },
+      { id: 'aubergine', label: 'Aubergine', kcal: 80, p: 1, f: 0, icon: I.aubergine },
+      { id: 'salad', label: 'Salad leaves', kcal: 30, p: 1, f: 0, icon: I.salad },
+      { id: 'soup', label: 'Soup or minestra', kcal: 180, p: 5, f: 5, icon: I.soup }
+    ],
+    treat: [
+      { id: 'darkchoc', label: 'Dark chocolate (square)', kcal: 45, p: 1, f: 3, icon: I.chocolate },
+      { id: 'wine', label: 'Glass of wine', kcal: 130, p: 0, f: 0, icon: I.wine },
+      { id: 'biscuit', label: 'Biscuit or pastry', kcal: 200, p: 3, f: 9, icon: I.biscuit }
+    ]
+  };
+
+  const TARGETS = [
+    { key: 'kcal',    label: 'Calories', unit: 'kcal', type: 'range', min: 2000, max: 2800, lowerIsBetter: false },
+    { key: 'protein', label: 'Protein',  unit: 'g',    type: 'min',   min: 65,   lowerIsBetter: false },
+    { key: 'fat',     label: 'Fat',      unit: 'g',    type: 'min',   min: 60,   lowerIsBetter: false },
+    { key: 'energy',  label: 'Energy',   unit: '/10',  type: 'min',   min: 6,    lowerIsBetter: false },
+    { key: 'mood',    label: 'Mood',     unit: '/10',  type: 'min',   min: 6,    lowerIsBetter: false },
+    { key: 'anxiety', label: 'Anxiety',  unit: '/10',  type: 'max',   max: 4,    lowerIsBetter: true  },
+    { key: 'stomach', label: 'Stomach',  unit: '/10',  type: 'max',   max: 3,    lowerIsBetter: true  },
+    { key: 'sleep',   label: 'Sleep',    unit: '/10',  type: 'min',   min: 6,    lowerIsBetter: false }
+  ];
+
+  function isInRange(v, t) {
+    if (v === null || v === undefined) return null;
+    if (t.type === 'range') return v >= t.min && v <= t.max;
+    if (t.type === 'min')   return v >= t.min;
+    if (t.type === 'max')   return v <= t.max;
+    return null;
+  }
+
+  function targetText(t) {
+    if (t.type === 'range') return `target ${t.min.toLocaleString()}–${t.max.toLocaleString()} ${t.unit}`;
+    if (t.type === 'min')   return `target ≥${t.min}${t.unit}`;
+    if (t.type === 'max')   return `target ≤${t.max}${t.unit}`;
+    return '';
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  let todayCounts = {};
+  let todayScores = { energy: 5, mood: 5, anxiety: 0, stomach: 0, sleep: 5, note: '' };
+
+  function loadToday() {
+    try {
+      const raw = localStorage.getItem('day:' + todayKey());
+      if (raw) {
+        const data = JSON.parse(raw);
+        todayCounts = data.counts || {};
+        if (data.scores) todayScores = Object.assign({ energy: 5, mood: 5, anxiety: 0, stomach: 0, sleep: 5, note: '' }, data.scores);
+      }
+    } catch (e) { /* ignore */ }
+    renderAll();
+  }
+
+  function saveToday() {
+    try {
+      localStorage.setItem('day:' + todayKey(), JSON.stringify({ counts: todayCounts, scores: todayScores, date: todayKey() }));
+    } catch (e) { console.error(e); }
+  }
+
+  function buildTile(food) {
+    const count = todayCounts[food.id] || 0;
+    const hasCount = count > 0;
+    return `<button class="tile ${hasCount ? 'has-count' : ''}" data-id="${food.id}" type="button">${food.icon}<span class="tile-label">${food.label}</span>${hasCount ? `<span class="tile-badge" data-id="${food.id}" data-action="remove" role="button" aria-label="Remove one"><span class="minus">−</span>${count}</span>` : ''}</button>`;
+  }
+
+  function renderGrids() {
+    Object.keys(FOODS).forEach(cat => {
+      const grid = document.getElementById('strip-' + cat);
+      if (grid) grid.innerHTML = FOODS[cat].map(f => buildTile(f)).join('');
+    });
+  }
+
+  function refreshTile(id) {
+    Object.keys(FOODS).forEach(cat => {
+      const food = FOODS[cat].find(f => f.id === id);
+      if (food) {
+        const grid = document.getElementById('strip-' + cat);
+        if (grid) {
+          grid.querySelectorAll('.tile').forEach(t => {
+            if (t.dataset.id === id) t.outerHTML = buildTile(food);
+          });
+        }
+      }
+    });
+  }
+
+  function dayMetrics(day) {
+    let kcal = 0, protein = 0, fat = 0, items = 0;
+    Object.keys(FOODS).forEach(cat => {
+      FOODS[cat].forEach(f => {
+        const c = (day.counts || {})[f.id] || 0;
+        kcal += c * f.kcal; protein += c * f.p; fat += c * (f.f || 0); items += c;
+      });
+    });
+    const s = day.scores || {};
+    return {
+      items,
+      kcal: Math.round(kcal),
+      protein: Math.round(protein),
+      fat: Math.round(fat),
+      energy: s.energy, mood: s.mood, anxiety: s.anxiety, stomach: s.stomach, sleep: s.sleep, note: s.note
+    };
+  }
+
+  function calorieBand(kcal) {
+    if (kcal === 0) return { color: '#EBE9E2', textColor: '#5C5C5C', bgMessage: '#EBE9E2', message: 'Log foods on the Today tab to see your day.' };
+    if (kcal < 1500) return { color: '#E24B4A', textColor: '#791F1F', bgMessage: '#FCEBEB', message: 'Properly under target. An evening snack with protein and fat would help.' };
+    if (kcal < 2000) return { color: '#EF9F27', textColor: '#854F0B', bgMessage: '#FAEEDA', message: 'Under target. Small additions — nuts, cheese, olive oil — would close the gap.' };
+    if (kcal <= 2500) return { color: '#97C459', textColor: '#3B6D11', bgMessage: '#EAF3DE', message: 'In the sweet spot.' };
+    if (kcal <= 2800) return { color: '#85B7EB', textColor: '#185FA5', bgMessage: '#E6F1FB', message: 'Slightly over. Fine, especially on a hungry day.' };
+    return { color: '#378ADD', textColor: '#0C447C', bgMessage: '#E6F1FB', message: 'Well over target. Fine occasionally.' };
+  }
+
+  function macroFillColor(value, min) {
+    if (value === 0) return '#EBE9E2';
+    if (value < min * 0.6) return '#E24B4A';
+    if (value < min) return '#EF9F27';
+    return '#97C459';
+  }
+
+  function renderTotals() {
+    const m = dayMetrics({ counts: todayCounts, scores: todayScores });
+    const ic = document.getElementById('item-count'); if (ic) ic.textContent = m.items;
+    const cv = document.getElementById('cal-val'), cf = document.getElementById('cal-fill');
+    if (cv && cf) {
+      cv.textContent = m.kcal.toLocaleString() + ' kcal';
+      const band = calorieBand(m.kcal);
+      cf.style.width = Math.min(100, (m.kcal / 3500) * 100) + '%';
+      cf.style.background = band.color;
+      const msg = document.getElementById('bar-message');
+      if (msg) { msg.textContent = band.message; msg.style.background = band.bgMessage; msg.style.color = band.textColor; }
+    }
+    const pv = document.getElementById('pro-val'), pf = document.getElementById('pro-fill');
+    if (pv && pf) {
+      pv.textContent = m.protein + 'g';
+      pf.style.width = Math.min(100, (m.protein / 120) * 100) + '%';
+      pf.style.background = macroFillColor(m.protein, 65);
+    }
+    const fv = document.getElementById('fat-val'), ff = document.getElementById('fat-fill');
+    if (fv && ff) {
+      fv.textContent = m.fat + 'g';
+      ff.style.width = Math.min(100, (m.fat / 120) * 100) + '%';
+      ff.style.background = macroFillColor(m.fat, 60);
+    }
+    const dotsEl = document.getElementById('day-dots'), textEl = document.getElementById('day-text');
+    if (dotsEl && textEl) {
+      const arr = TARGETS.map(t => isInRange(m[t.key], t));
+      dotsEl.innerHTML = arr.map((r, i) => {
+        const cls = r === true ? 'met' : (r === false ? 'unmet' : 'empty');
+        return `<div class="day-dot ${cls}" title="${TARGETS[i].label}"></div>`;
+      }).join('');
+      const met = arr.filter(r => r === true).length;
+      const total = arr.filter(r => r !== null).length;
+      textEl.textContent = total > 0 ? `${met} of ${total} parameters in range today` : 'No data yet';
+    }
+  }
+
+  function renderScores() {
+    ['energy', 'mood', 'anxiety', 'stomach', 'sleep'].forEach(k => {
+      const slider = document.getElementById(k);
+      const val = document.getElementById(k + '-val');
+      if (slider) { slider.value = todayScores[k]; val.textContent = todayScores[k] + '/10'; }
+    });
+    const note = document.getElementById('note');
+    if (note) note.value = todayScores.note || '';
+  }
+
+  function renderAll() { renderGrids(); renderTotals(); renderScores(); }
+
+  document.addEventListener('click', (e) => {
+    const badge = e.target.closest('.tile-badge');
+    if (badge) {
+      e.stopPropagation();
+      const id = badge.dataset.id;
+      const current = todayCounts[id] || 0;
+      if (current > 0) todayCounts[id] = current - 1;
+      if (todayCounts[id] === 0) delete todayCounts[id];
+      refreshTile(id); renderTotals(); saveToday();
+      return;
+    }
+    const tile = e.target.closest('.tile');
+    if (tile) {
+      const id = tile.dataset.id;
+      todayCounts[id] = (todayCounts[id] || 0) + 1;
+      refreshTile(id); renderTotals(); saveToday();
+      return;
+    }
+    const tab = e.target.closest('.tab');
+    if (tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      ['today', 'evening', 'trends'].forEach(name => {
+        document.getElementById(name).style.display = (name === tab.dataset.tab) ? 'block' : 'none';
+      });
+      if (tab.dataset.tab === 'trends') renderTrends();
+      if (tab.dataset.tab === 'evening') renderTotals();
+    }
+    if (e.target.id === 'save-day') {
+      saveToday();
+      const status = document.getElementById('save-status');
+      status.textContent = 'Saved.';
+      setTimeout(() => { status.textContent = ''; }, 2000);
+    }
+    if (e.target.id === 'clear-today') {
+      if (confirm('Clear all foods logged today?')) { todayCounts = {}; renderAll(); saveToday(); }
+    }
+    if (e.target.id === 'export-data') exportData();
+    if (e.target.id === 'import-data') document.getElementById('import-file').click();
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.classList.contains('feel-slider')) {
+      const k = e.target.id;
+      todayScores[k] = parseInt(e.target.value);
+      document.getElementById(k + '-val').textContent = e.target.value + '/10';
+      saveToday();
+      return;
+    }
+    if (e.target.id === 'note') {
+      todayScores.note = e.target.value;
+      saveToday();
+    }
+  });
+
+  document.getElementById('import-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!data || typeof data !== 'object') throw new Error('Invalid file');
+        const count = Object.keys(data).filter(k => k.startsWith('day:')).length;
+        if (!confirm(`Import ${count} days? Existing data for matching dates will be overwritten.`)) return;
+        Object.keys(data).forEach(k => { if (k.startsWith('day:')) localStorage.setItem(k, data[k]); });
+        loadToday();
+        alert('Import complete.');
+      } catch (err) { alert('Could not read that file.'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  function exportData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('day:')) data[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'food-feel-data-' + todayKey() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function getAllDays() {
+    const days = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('day:')) {
+        try { days.push(JSON.parse(localStorage.getItem(k))); } catch (e) { /* skip */ }
+      }
+    }
+    return days.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  }
+
+  function avg(values) {
+    const valid = values.filter(v => v !== null && v !== undefined);
+    if (valid.length === 0) return null;
+    return valid.reduce((a, b) => a + b, 0) / valid.length;
+  }
+
+  function fmt(v, decimals) {
+    if (v === null || v === undefined) return '–';
+    if (decimals === 0) return Math.round(v).toLocaleString();
+    return v.toFixed(decimals);
+  }
+
+  function trendArrow(current, previous, lowerIsBetter) {
+    if (current === null || previous === null) return { arrow: '', cls: 'neutral' };
+    if (Math.abs(previous) < 0.01) return { arrow: '', cls: 'neutral' };
+    const diff = current - previous;
+    const pct = Math.abs(diff / previous);
+    if (pct < 0.05) return { arrow: '→', cls: 'neutral' };
+    const isUp = diff > 0;
+    if (lowerIsBetter) return { arrow: isUp ? '↑' : '↓', cls: isUp ? 'bad' : 'good' };
+    return { arrow: isUp ? '↑' : '↓', cls: isUp ? 'good' : 'bad' };
+  }
+
+  function renderTrends() {
+    const container = document.getElementById('trends-content');
+    const allDays = getAllDays();
+    if (allDays.length === 0) { container.innerHTML = '<p class="empty">No history yet. Log a few days to see trends.</p>'; return; }
+
+    const last7 = allDays.slice(-7);
+    const prev7 = allDays.slice(-14, -7);
+    const m7 = last7.map(d => dayMetrics(d));
+    const mp7 = prev7.map(d => dayMetrics(d));
+
+    const rows = TARGETS.map(t => {
+      const cur = avg(m7.map(m => m[t.key]));
+      const prev = avg(mp7.map(m => m[t.key]));
+      const ta = trendArrow(cur, prev, t.lowerIsBetter);
+      const decimals = ['kcal', 'protein', 'fat'].includes(t.key) ? 0 : 1;
+      const curStr = cur === null ? '–' : `${fmt(cur, decimals)}${t.unit === 'kcal' ? ' kcal' : t.unit}`;
+      const prevStr = prev === null ? '' : `prev ${fmt(prev, decimals)}${t.unit === 'kcal' ? '' : t.unit}`;
+      return `<div class="trend-row"><span class="trend-label">${t.label}</span><span class="trend-current">${curStr}</span><span class="trend-arrow ${ta.cls}">${ta.arrow}</span><span class="trend-prev">${prevStr}</span></div>`;
+    }).join('');
+
+    const overview = `<div class="trend-card"><p class="trend-card-title">Last 7 days · weekly averages</p><p class="trend-card-meta">Arrow shows change vs previous 7 days · green = improving · coral = worsening · grey = stable</p>${rows}</div>`;
+
+    const recent = allDays.slice(-14).reverse();
+    const dayList = `<div class="section"><p class="section-title" style="margin-bottom: 8px;">Recent days</p>${recent.map(d => {
+      const m = dayMetrics(d);
+      const arr = TARGETS.map(t => isInRange(m[t.key], t));
+      const met = arr.filter(r => r === true).length;
+      const total = arr.filter(r => r !== null).length;
+      const foodLabels = [];
+      Object.keys(FOODS).forEach(cat => {
+        FOODS[cat].forEach(f => {
+          const c = (d.counts || {})[f.id] || 0;
+          if (c > 0) foodLabels.push(c + '× ' + f.label);
+        });
+      });
+      return `<div class="history-day"><div class="history-date">${d.date} · ${total > 0 ? met + '/' + total + ' in range' : 'no scores'}</div><div class="history-scores"><span>${m.kcal.toLocaleString()} kcal</span><span>${m.protein}g pro</span><span>${m.fat}g fat</span>${m.energy !== undefined ? `<span>E ${m.energy}</span>` : ''}${m.mood !== undefined ? `<span>M ${m.mood}</span>` : ''}${m.anxiety !== undefined ? `<span>Anx ${m.anxiety}</span>` : ''}${m.stomach !== undefined ? `<span>Stom ${m.stomach}</span>` : ''}${m.sleep !== undefined ? `<span>Sl ${m.sleep}</span>` : ''}</div><div class="history-foods">${foodLabels.join(' · ') || 'No items'}</div>${m.note ? `<div class="history-foods" style="margin-top: 4px; font-style: italic;">${m.note}</div>` : ''}</div>`;
+    }).join('')}</div>`;
+
+    container.innerHTML = overview + dayList;
+  }
+
+  function detectIOSStandalone() {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const standalone = window.navigator.standalone === true;
+    if (isIOS && !standalone) {
+      const dismissed = localStorage.getItem('install-dismissed');
+      if (!dismissed) document.getElementById('install-hint').style.display = 'block';
+    }
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  loadToday();
+  detectIOSStandalone();
+})();
+</script>
+</body>
+</html>
